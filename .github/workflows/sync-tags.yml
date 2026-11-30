@@ -1,4 +1,5 @@
 name: Sync upstream tags
+# Creates tags via the REST API so no push event (and no CI build) is triggered.
 on:
   schedule:
     - cron: '0 3 * * *'
