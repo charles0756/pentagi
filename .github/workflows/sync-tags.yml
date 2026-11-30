@@ -14,11 +14,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Fetch upstream main and tags (retry)
+      - name: Fetch upstream main and new tags (retry)
         run: |
           git remote add upstream https://github.com/vxcontrol/pentagi.git
           for i in 1 2 3 4; do
-            if git fetch upstream --tags --prune-tags && git fetch upstream main; then
+            if git fetch upstream main && git fetch upstream 'refs/tags/*:refs/tags/*' --prune-tags; then
               echo "upstream fetched on attempt $i"
               exit 0
             fi
