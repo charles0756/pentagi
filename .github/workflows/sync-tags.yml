@@ -38,19 +38,12 @@ jobs:
               echo "created: $tag"
               continue
             fi
-            echo "::warning::attempt1 $tag: $(printf '%s' "$out" | tr '
-' ' ')"
-            if out2=$(git push origin "$sha:refs/heads/_tag-sync-staging" --force 2>&1); then
-              echo "staged: $tag"
-            else
-              echo "::warning::staging $tag: $(printf '%s' "$out2" | tr '
-' ' ')"
-            fi
-            if out3=$(gh api "repos/$repo/git/refs" -f "ref=refs/tags/$tag" -f "sha=$sha" 2>&1); then
+            echo "::warning::attempt1 $tag: $out"
+            git push origin "$sha:refs/heads/_tag-sync-staging" --force >/dev/null 2>&1 || true
+            if out2=$(gh api "repos/$repo/git/refs" -f "ref=refs/tags/$tag" -f "sha=$sha" 2>&1); then
               echo "created (after staging): $tag"
             else
-              echo "::error::final $tag: $(printf '%s' "$out3" | tr '
-' ' ')"
+              echo "::error::final $tag: $out2"
               exit 1
             fi
           done
