@@ -14,15 +14,21 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Fetch upstream main and tags
+      - name: Fetch upstream main and tags (retry)
         run: |
           git remote add upstream https://github.com/vxcontrol/pentagi.git
-          git fetch upstream --tags --prune-tags
-          git fetch upstream main
+          for i in 1 2 3 4; do
+            if git fetch upstream --tags --prune-tags && git fetch upstream main; then
+              echo "upstream fetched on attempt $i"
+              exit 0
+            fi
+            echo "fetch attempt $i failed, retrying"
+            sleep 10
+          done
+          echo "::error::could not fetch upstream after 4 attempts"
+          exit 1
 
       - name: Merge upstream main (like Sync fork)
-        env:
-          GH_TOKEN: ${{ secrets.TAG_SYNC }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -41,15 +47,15 @@ jobs:
               continue
             fi
             sha=$(git rev-parse "$tag^{commit}")
-            if out=$(gh api "repos/$repo/git/refs" -f "ref=refs/tags/$tag" -f "sha=$sha" 2>&1); then
+            if gh api "repos/$repo/git/refs" -f "ref=refs/tags/$tag" -f "sha=$sha" >/dev/null 2>&1; then
               echo "created: $tag"
               continue
             fi
             git push origin "$sha:refs/heads/_tag-sync-staging" --force >/dev/null 2>&1 || true
-            if out2=$(gh api "repos/$repo/git/refs" -f "ref=refs/tags/$tag" -f "sha=$sha" 2>&1); then
+            if gh api "repos/$repo/git/refs" -f "ref=refs/tags/$tag" -f "sha=$sha" >/dev/null 2>&1; then
               echo "created (after staging objects): $tag"
             else
-              echo "::error::final $tag: $out2"
+              echo "::error::failed to create $tag"
               exit 1
             fi
           done
