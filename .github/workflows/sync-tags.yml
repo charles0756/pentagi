@@ -34,15 +34,20 @@ jobs:
               continue
             fi
             sha=$(git rev-parse "$tag^{commit}")
-            if gh api "repos/$repo/git/refs" -f "ref=refs/tags/$tag" -f "sha=$sha" >/dev/null 2>&1; then
+            if out=$(gh api "repos/$repo/git/refs" -f "ref=refs/tags/$tag" -f "sha=$sha" 2>&1); then
               echo "created: $tag"
               continue
             fi
-            git push origin "$sha:refs/heads/_tag-sync-staging" --force >/dev/null 2>&1 || true
-            if gh api "repos/$repo/git/refs" -f "ref=refs/tags/$tag" -f "sha=$sha" >/dev/null 2>&1; then
-              echo "created (after staging objects): $tag"
+            echo "::warning::attempt1 $tag: $out"
+            if out2=$(git push origin "$sha:refs/heads/_tag-sync-staging" --force 2>&1); then
+              echo "staged: $tag"
             else
-              echo "::error::failed to create $tag"
+              echo "::warning::staging $tag: $out2"
+            fi
+            if out3=$(gh api "repos/$repo/git/refs" -f "ref=refs/tags/$tag" -f "sha=$sha" 2>&1); then
+              echo "created (after staging): $tag"
+            else
+              echo "::error::final $tag: $out3"
               exit 1
             fi
           done
