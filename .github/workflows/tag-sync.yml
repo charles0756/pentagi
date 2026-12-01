@@ -21,7 +21,7 @@ jobs:
       - name: Fetch all upstream tags
         run: |
           git remote add upstream https://github.com/vxcontrol/pentagi.git
-          git fetch upstream --tags --prune-tags
+          git fetch upstream --tags --prune-tags --force
 
       - name: Create missing tags via REST API (no push event)
         env:
