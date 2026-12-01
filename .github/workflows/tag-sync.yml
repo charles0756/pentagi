@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths:
-      - .github/workflows/sync-tags.yml
+      - .github/workflows/tag-sync.yml
 
 jobs:
   sync:
@@ -49,4 +49,3 @@ jobs:
           if git ls-remote --exit-code --heads origin _tag-sync-staging >/dev/null 2>&1; then
             git push origin --delete _tag-sync-staging >/dev/null 2>&1 || true
           fi
-# nudge: trigger run after revert
