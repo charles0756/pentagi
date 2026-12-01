@@ -1,8 +1,12 @@
-name: Sync upstream tags and main
+name: Sync upstream tags
 on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-tags.yml
 
 jobs:
   sync:
@@ -14,27 +18,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Fetch upstream main and new tags (retry)
+      - name: Fetch all upstream tags
         run: |
           git remote add upstream https://github.com/vxcontrol/pentagi.git
-          for i in 1 2 3 4; do
-            if git fetch upstream main && git fetch upstream 'refs/tags/*:refs/tags/*' --prune-tags; then
-              echo "upstream fetched on attempt $i"
-              exit 0
-            fi
-            echo "fetch attempt $i failed, retrying"
-            sleep 10
-          done
-          echo "::error::could not fetch upstream after 4 attempts"
-          exit 1
-
-      - name: Merge upstream main (like Sync fork)
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout main
-          git merge --no-edit upstream/main || { echo "::error::merge conflict, manual Sync fork needed"; exit 1; }
-          git push origin main
+          git fetch upstream --tags --prune-tags
 
       - name: Create missing tags via REST API (no push event)
         env:
